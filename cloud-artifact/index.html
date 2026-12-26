@@ -742,7 +742,20 @@ document.addEventListener('focusout', () => { if (dirty) { dirty = false; setTim
 render();
 (async () => {
   try {
-    const c = window.claude; if (!c) { S.ready = true; render(); return; }
+    const c = window.claude;
+    if (!c) { // standalone website (outside Claude): keep data in this browser only
+      try {
+        const P = 'mbos-local:'; localStorage.setItem(P + 'probe', '1'); localStorage.removeItem(P + 'probe');
+        const listeners = [];
+        const snapNow = () => ({ docs: Object.keys(localStorage).filter((k) => k.startsWith(P + 'd:')).map((k) => ({ id: k.slice((P + 'd:').length), data: () => JSON.parse(localStorage.getItem(k)) })) });
+        const fire = () => { const sn = snapNow(); listeners.forEach((f) => f(sn)); };
+        col = { doc: (id) => ({ set: async (d) => { try { localStorage.setItem(P + 'd:' + id, JSON.stringify(d)); } catch (e) { throw new Error(L('Browser storage is full or blocked. Download a project file backup and delete old data.', 'مساحة تخزين المتصفح ممتلئة أو محجوبة. نزّل نسخة احتياطية واحذف بيانات قديمة.')); } fire(); }, delete: async () => { localStorage.removeItem(P + 'd:' + id); fire(); } }), onSnapshot: (cb) => { listeners.push(cb); setTimeout(() => cb(snapNow()), 0); } };
+        downloads = { save: async ({ filename, data }) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'text/plain;charset=utf-8' })); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); } };
+        S.standalone = true; col.onSnapshot((snap) => applySnap(snap));
+        setTimeout(() => msg(L('Standalone mode: your data is saved in THIS browser only (not synced, cleared if you clear site data). Use "Download whole project file" in Progress & reports as a backup.', 'وضع مستقل: بياناتك تُحفظ في هذا المتصفح فقط (غير متزامنة وتُمسح إذا مسحت بيانات الموقع). استخدم «تنزيل ملف المشروع كاملًا» في المتابعة والتقارير كنسخة احتياطية.'), 'warn'), 50);
+        return;
+      } catch (e) { S.ready = true; render(); return; }
+    }
     const [user, db, sample, dl] = await Promise.all([c.use('user'), c.use('db'), c.use('sample'), c.use('downloads')]);
     sampleFn = sample; downloads = dl;
     const id = user ? await user.id() : null;

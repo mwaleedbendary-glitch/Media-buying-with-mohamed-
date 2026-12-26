@@ -70,3 +70,7 @@ Break-even/target ROAS = platform AOV ÷ the corresponding CPA. Cancellation rat
 `cloud-artifact/index.html` is the single-page version that runs inside Claude (vanilla JS, engines bundled inline, storage through the Artifact `db` capability). It includes multi-product projects, leads/messages mode, rates calculator, period reports, project journal, optional net revenue, project file export/import, and the pre-launch planner. It is a built file: the full server/React app in this repo does **not** have these later additions.
 
 `docs/MASTER_PROMPT_MediaBuyer_OS.md` is the full prompt for rebuilding the project from scratch.
+
+### Live website (GitHub Pages)
+
+The root `index.html` is the same single-file app. Outside Claude it runs in **standalone mode**: data is stored in the browser (localStorage) on that device only, so use *Download whole project file* in **Progress & reports** as your backup. "Ask Claude" is only available when the page is opened inside Claude.
