@@ -67,7 +67,7 @@ Break-even/target ROAS = platform AOV ÷ the corresponding CPA. Cancellation rat
 
 ## Cloud single-file version (Claude Artifact)
 
-`cloud-artifact/index.html` is the single-page version that runs inside Claude (vanilla JS, engines bundled inline, storage through the Artifact `db` capability). It includes multi-product projects, leads/messages mode, rates calculator, period reports, project journal, optional net revenue, project file export/import, and the pre-launch planner. It is a built file: the full server/React app in this repo does **not** have these later additions.
+`cloud-artifact/index.html` is the single-page version that runs inside Claude (vanilla JS, engines bundled inline, storage through the Artifact `db` capability). It includes multi-product projects, leads/messages mode, rates calculator, period reports, project journal, optional net revenue, project file export/import, the pre-launch planner and a charts dashboard (KPI cards with period comparison, spend vs results, CPA vs break-even, estimated profit, funnel, campaign ranking, spend share, weekday pattern). It is a built file: the full server/React app in this repo does **not** have these later additions.
 
 `docs/MASTER_PROMPT_MediaBuyer_OS.md` is the full prompt for rebuilding the project from scratch.
 

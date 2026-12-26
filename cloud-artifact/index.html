@@ -39,6 +39,12 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .kpi{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--panel)} .kpi b{display:block;font-size:20px;font-family:var(--mono);font-weight:500} .kpi span{font-size:12px;color:var(--muted)}
 .tw{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:13px} th,td{padding:6px 8px;text-align:start;border-bottom:1px solid var(--line);white-space:nowrap} th{color:var(--muted);font-weight:500;font-size:12px}
 td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;font-family:var(--mono)} tr.sel{background:var(--accent-soft)} tbody tr[data-row]{cursor:pointer}
+.kpi em.dl{display:block;font-style:normal;font-size:12px;font-family:var(--mono);color:var(--muted)} .kpi em.dl.up{color:var(--good)} .kpi em.dl.dn{color:var(--bad)} .kpi .sp{margin-top:4px;min-height:28px}
+.lgs{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12px;color:var(--muted)} .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:5px;vertical-align:-1px}
+.fn{display:grid;grid-template-columns:150px 1fr 90px 62px;gap:8px;align-items:center;margin:5px 0;font-size:13px} .fn .fl{color:var(--muted)} .fn .fb{background:var(--info-bg);border-radius:4px;height:16px;overflow:hidden} .fn .fb i{display:block;height:100%;background:var(--accent);border-radius:4px} .fn b{font-family:var(--mono);font-weight:500;text-align:end} .fn em{font-style:normal;font-family:var(--mono);color:var(--muted);text-align:end}
+.rk{display:grid;grid-template-columns:minmax(90px,200px) 1fr 80px auto;gap:8px;align-items:center;margin:6px 0;font-size:13px} .rk .rn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rk .rb{background:var(--info-bg);border-radius:4px;height:14px;overflow:hidden} .rk .rb i{display:block;height:100%;border-radius:4px} .rk .rb i.pos{background:var(--good)} .rk .rb i.neg{background:var(--bad)} .rk b{font-family:var(--mono);font-weight:500;text-align:end} .rk b.neg{color:var(--bad)}
+.stack{display:flex;height:22px;border-radius:5px;overflow:hidden;background:var(--info-bg)} .stack i{display:block;height:100%} ul.ins{margin:6px 0;padding-inline-start:20px} ul.ins li{margin:5px 0}
+@media (max-width:560px){.fn{grid-template-columns:100px 1fr 70px 52px}.rk{grid-template-columns:90px 1fr 64px auto}}
 .pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:11px;font-weight:600;letter-spacing:.03em;background:var(--info-bg)}
 .pill.good{background:var(--good-bg);color:var(--good)} .pill.warn{background:var(--warn-bg);color:var(--warn)} .pill.bad{background:var(--bad-bg);color:var(--bad)}
 .demo{background:var(--warn-bg);color:var(--warn);font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px}
@@ -72,7 +78,7 @@ pre.ans{white-space:pre-wrap;font:inherit;margin:8px 0}
 const E = window.MBE;
 const $ = (s, r = document) => r.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = { lang: 'en', tab: 'setup', pid: null, projects: {}, shards: {}, level: 'campaign', sel: null, ready: false, offline: false, askOut: null, ui: {} };
+const S = { lang: 'en', tab: 'dash', pid: null, projects: {}, shards: {}, level: 'campaign', sel: null, ready: false, offline: false, askOut: null, ui: {} };
 try { const sv = localStorage.getItem('mbos-lang'); S.lang = sv || ((navigator.language || '').startsWith('ar') ? 'ar' : 'en'); } catch (e) {}
 const L = (en, ar) => (S.lang === 'ar' ? ar : en);
 const num = (v) => (v === '' || v === null || v === undefined ? undefined : Number(v));
@@ -211,7 +217,7 @@ function lineChart(series, keys, colors, w = 640, hgt = 150) {
 }
 
 // ------------------------------------------------------------ views
-const TABS = [['setup', 'Setup & economics', 'الإعداد والاقتصاديات'], ['pre', 'Pre-launch planner', 'التخطيط قبل الإطلاق'], ['perf', 'Performance', 'الأداء'], ['prog', 'Progress & reports', 'المتابعة والتقارير'], ['test', 'Testing plan', 'خطة الاختبار'], ['scale', 'Scaling', 'التوسّع'], ['budget', 'Budget', 'الميزانية'], ['log', 'Decision log', 'سجل القرارات'], ['ask', 'Ask Claude', 'اسأل Claude']];
+const TABS = [['dash', 'Dashboard', 'لوحة المتابعة'], ['setup', 'Setup & economics', 'الإعداد والاقتصاديات'], ['pre', 'Pre-launch planner', 'التخطيط قبل الإطلاق'], ['perf', 'Performance', 'الأداء'], ['prog', 'Progress & reports', 'المتابعة والتقارير'], ['test', 'Testing plan', 'خطة الاختبار'], ['scale', 'Scaling', 'التوسّع'], ['budget', 'Budget', 'الميزانية'], ['log', 'Decision log', 'سجل القرارات'], ['ask', 'Ask Claude', 'اسأل Claude']];
 
 function viewSetup(p) {
   const list = prods(p); const x = curProd(p) || {}; const pct = (v) => (v === undefined || v === null ? '' : Math.round(v * 10000) / 100);
@@ -405,6 +411,104 @@ function viewBudget(p) {
 }
 
 const PHASES = [['setup', 'Setup', 'إعداد'], ['testing', 'Testing', 'اختبار'], ['scaling', 'Scaling', 'توسّع'], ['optimizing', 'Optimizing', 'تحسين'], ['creative', 'Creatives', 'كرييتيف'], ['other', 'Other', 'أخرى']];
+// ------------------------------------------------------------ dashboard (charts from real imported data only)
+function niceMax(v) { if (!(v > 0)) return 1; const e = Math.pow(10, Math.floor(Math.log10(v))); const m = v / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * e; }
+const shortFmt = (v) => { const a = Math.abs(v); return a >= 1e6 ? fm(v / 1e6, 1) + 'M' : a >= 1e4 ? fm(v / 1e3, 0) + 'k' : fm(v, a < 10 ? 1 : 0); };
+// generic SVG chart: bars + lines (left or right axis) + dashed threshold lines. Every point has a native tooltip.
+function chart(o) {
+  const series = o.series; if (!series.length) return ''; const w = 720, hgt = o.h || 230, L0 = 46, R0 = o.right ? 46 : 12, T0 = 12, B0 = 24; const iw = w - L0 - R0, ih = hgt - T0 - B0;
+  const items = [...(o.bars || []), ...(o.lines || [])]; const vals = (ax) => items.filter((x) => (x.axis || 'l') === ax).flatMap((x) => series.map((s) => s[x.key]).filter((v) => v != null && Number.isFinite(v)));
+  const lv = [...vals('l'), ...(o.hlines || []).map((x) => x.v).filter((v) => v != null && Number.isFinite(v))]; const rv = vals('r');
+  const scale = (arr) => { const mn = Math.min(0, ...arr), mx = Math.max(0, ...arr); return { lo: mn < 0 ? -niceMax(-mn) : 0, hi: mx > 0 ? niceMax(mx) : 1 }; };
+  const A = { l: scale(lv.length ? lv : [1]), r: scale(rv.length ? rv : [1]) }; const ys = (v, ax = 'l') => T0 + ih * (1 - (v - A[ax].lo) / (A[ax].hi - A[ax].lo));
+  const n = series.length; const band = iw / n; const xc = (i) => L0 + (i + 0.5) * band;
+  let g = ''; for (let t = 0; t <= 4; t++) { const v = A.l.lo + ((A.l.hi - A.l.lo) * t) / 4; const y = ys(v); g += `<line x1="${L0}" x2="${w - R0}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="${t === 0 ? '' : '2 3'}"/><text x="${L0 - 5}" y="${y + 3}" text-anchor="end">${shortFmt(v)}</text>`; if (o.right) { const vr = A.r.lo + ((A.r.hi - A.r.lo) * t) / 4; g += `<text x="${w - R0 + 5}" y="${y + 3}">${shortFmt(vr)}</text>`; } }
+  if (A.l.lo < 0) g += `<line x1="${L0}" x2="${w - R0}" y1="${ys(0)}" y2="${ys(0)}" stroke="var(--muted)"/>`;
+  const lab = o.xlabel || ((s) => s.date.slice(5)); const idx = o.allLabels || n <= 2 ? [...Array(n).keys()] : [0, Math.floor((n - 1) / 2), n - 1]; g += idx.map((i, k) => `<text x="${xc(i)}" y="${hgt - 6}" text-anchor="${o.allLabels || n <= 2 ? 'middle' : k === 0 ? 'start' : k === idx.length - 1 ? 'end' : 'middle'}">${h(lab(series[i]))}</text>`).join('');
+  for (const b of o.bars || []) g += series.map((s, i) => { const v = s[b.key]; if (v == null || !Number.isFinite(v)) return ''; const col = b.signColor ? (v >= 0 ? 'var(--good)' : 'var(--bad)') : b.color; const y0 = ys(0, b.axis || 'l'), y1 = ys(v, b.axis || 'l'); return `<rect x="${(L0 + i * band + band * 0.15).toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${(band * 0.7).toFixed(1)}" height="${Math.max(1, Math.abs(y1 - y0)).toFixed(1)}" fill="${col}" opacity=".85"><title>${h(s.date)} · ${h(b.label)}: ${fm(v)}</title></rect>`; }).join('');
+  for (const hl of o.hlines || []) if (hl.v != null && Number.isFinite(hl.v)) g += `<line x1="${L0}" x2="${w - R0}" y1="${ys(hl.v)}" y2="${ys(hl.v)}" stroke="${hl.color}" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${w - R0 - 4}" y="${ys(hl.v) - 4}" text-anchor="end" style="fill:${hl.color}">${h(hl.label)} ${fm(hl.v)}</text>`;
+  for (const l of o.lines || []) { const ax = l.axis || 'l'; const pts = series.map((s, i) => (s[l.key] == null || !Number.isFinite(s[l.key]) ? null : [xc(i), ys(s[l.key], ax), s])).filter(Boolean); if (pts.length) g += `<polyline fill="none" stroke="${l.color}" stroke-width="2" ${l.dash ? 'stroke-dasharray="5 3"' : ''} points="${pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>` + (n <= 45 && !l.dash ? pts.map((p) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.5" fill="${l.color}"><title>${h(p[2].date)} · ${h(l.label)}: ${fm(p[2][l.key])}</title></circle>`).join('') : ''); }
+  const legend = [...(o.bars || []), ...(o.lines || []), ...(o.hlines || []).map((x) => ({ color: x.color, label: x.label, dash: 1 }))].map((x) => `<span class="lg"><i style="background:${x.signColor ? 'var(--good)' : x.color}"></i>${h(x.label)}${x.axis === 'r' ? ' (' + L('right axis', 'المحور الأيمن') + ')' : ''}</span>`).join('');
+  return `<svg viewBox="0 0 ${w} ${hgt}" width="100%" role="img" aria-label="${h(o.aria || '')}">${g}</svg><div class="lgs">${legend}</div>`;
+}
+const spark = (series, key, color = 'var(--accent)') => { const pts = series.map((s, i) => [i, s[key]]).filter((p) => p[1] != null && Number.isFinite(p[1])); if (pts.length < 2) return ''; const mx = Math.max(...pts.map((p) => p[1])), mn = Math.min(...pts.map((p) => p[1])); const sx = (i) => 2 + (i * 96) / (series.length - 1); const sy = (v) => 24 - (mx === mn ? 10 : ((v - mn) / (mx - mn)) * 20); return `<svg viewBox="0 0 100 28" width="100%" height="28" aria-hidden="true"><polyline fill="none" stroke="${color}" stroke-width="1.6" points="${pts.map((p) => sx(p[0]).toFixed(1) + ',' + sy(p[1]).toFixed(1)).join(' ')}"/></svg>`; };
+
+function viewDash(p) {
+  const lead = isLead(p); const raw = rowsOf(S.pid);
+  if (!raw.length) return `<div class="card"><h3>${L('Dashboard', 'لوحة المتابعة')}</h3><div class="empty">${L('No data yet. Import your Meta export in Performance (or load the demo project) and the charts appear here.', 'لا توجد بيانات بعد. استورد ملف ميتا في تبويب الأداء (أو حمّل المشروع التجريبي) وستظهر الرسوم هنا.')}</div><div class="row"><button class="btn primary" data-tab="perf">${L('Go to Performance', 'اذهب إلى الأداء')}</button></div></div>`;
+  const pr = periodOf(p, raw); const rows = scoped(p, raw); const allRaw = analyzeAll(p, raw); const act = allRaw.active(); const showUn = S.prodId === 'all';
+  const inProd = (r) => { const g = allRaw.groupOf(r.campaign); return g ? act.includes(g) : showUn; };
+  const cur = rows.filter(inProd); const per = p.period || { mode: 'all' };
+  let prev = []; let hasPrev = false;
+  if (per.mode !== 'all' && pr.from && pr.to) { const len = Math.round((Date.parse(pr.to) - Date.parse(pr.from)) / 864e5) + 1; const pf = addDays(pr.from, -len), pt = addDays(pr.from, -1); prev = raw.filter((r) => r.date >= pf && r.date <= pt && inProd(r)); hasPrev = prev.length > 0; }
+  const profitOf = (list) => { let tot = 0, any = false; const parts = new Map(); for (const r of list) { const g = allRaw.groupOf(r.campaign); if (!g || !g.a.calc) continue; (parts.get(g) ?? parts.set(g, []).get(g)).push(r); } for (const [g, rs] of parts) { const v = g.a.enrich(E.summarize(rs)).estimatedNetProfit; if (v != null) { tot += v; any = true; } } return any ? tot : null; };
+  if (!cur.length) return periodBar(p, raw) + `<div class="empty">${L('No data inside the selected period / product.', 'لا توجد بيانات داخل الفترة/المنتج المحدد.')}</div>`;
+  const T0 = E.summarize(cur); const P0 = hasPrev ? E.summarize(prev) : null; const profit = profitOf(cur); const profitPrev = hasPrev ? profitOf(prev) : null;
+  const series = E.dailySeries(cur);
+  // daily estimated profit (per product group, then summed)
+  const days = series.map((s) => s.date); const profitDay = days.map((d) => profitOf(cur.filter((r) => r.date === d)));
+  let cum = 0; const pser = series.map((s, i) => { const v = profitDay[i]; if (v != null) cum += v; return { ...s, profit: v, cum: profitDay.some((x) => x != null) ? cum : null }; });
+  // rolling 7-day CPA (spend / results) smooths the noise of single days
+  const roll = pser.map((s, i) => { const a = Math.max(0, i - 6); let sp = 0, pu = 0; for (let k = a; k <= i; k++) { sp += pser[k].spend; pu += pser[k].purchases; } return { ...s, cpa7: pu > 0 ? sp / pu : null }; });
+  const g1 = act.length === 1 && act[0].a.ctx ? act[0].a.ctx : null; const unit = lead ? 'CPL' : 'CPA'; const cur$ = p.currency ? ' ' + h(p.currency) : '';
+  const dlt = (c, pv, lowGood) => { if (!P0 || c == null || pv == null || !(pv > 0)) return ''; const d = ((c - pv) / pv) * 100; if (!Number.isFinite(d)) return ''; const good = lowGood === null ? null : lowGood ? d < 0 : d > 0; return `<em class="dl ${good === null ? '' : Math.abs(d) < 0.5 ? '' : good ? 'up' : 'dn'}">${d >= 0 ? '▲' : '▼'} ${fm(Math.abs(d), 1)}%</em>`; };
+  const card = (lab, val, delta, sp) => `<div class="kpi"><span>${lab}</span><b>${val}</b>${delta}<div class="sp">${sp || ''}</div></div>`;
+  const reps = rows.length ? 0 : 0;
+  const cards = [
+    card(L('Spend', 'الإنفاق'), fm(T0.spend) + cur$, dlt(T0.spend, P0?.spend, null), spark(series, 'spend')),
+    card(lead ? L('Leads', 'الليدز') : L('Purchases', 'المشتريات'), fm(T0.purchases, 0), dlt(T0.purchases, P0?.purchases, false), spark(series, 'purchases')),
+    card(unit, fm(T0.cpa), dlt(T0.cpa, P0?.cpa, true), spark(roll, 'cpa7')),
+    lead ? '' : card('ROAS', fm(T0.roas), dlt(T0.roas, P0?.roas, false), spark(series, 'roas')),
+    profit != null ? card(L('Est. net profit', 'صافي الربح المقدّر'), `<i style="font-style:normal;color:${profit >= 0 ? 'var(--good)' : 'var(--bad)'}">${fm(profit, 0)}</i>${cur$}`, profitPrev != null && profitPrev !== 0 ? dlt(profit, Math.abs(profitPrev), false) : '', spark(pser, 'cum', profit >= 0 ? 'var(--good)' : 'var(--bad)')) : '',
+    card('CTR', fm((T0.ctr ?? 0) * 100, 2) + '%', dlt(T0.ctr, P0?.ctr, false), spark(series, 'ctr')),
+    card('CPC', fm(T0.cpc), dlt(T0.cpc, P0?.cpc, true), spark(series, 'cpc')),
+    card('CPM', fm(T0.cpm), dlt(T0.cpm, P0?.cpm, true), spark(series, 'cpm')),
+  ].join('');
+  const revIn = (p.revenue || []).filter((x) => x.date >= pr.from && x.date <= pr.to); const revSum = revIn.reduce((x, r) => x + r.amount, 0);
+  const real = revIn.length ? `<div class="kpis" style="margin-top:10px">${card(L('Net revenue you entered', 'صافي الإيراد الذي أدخلته'), fm(revSum) + cur$, '', '')}${card(L('Real net result (revenue − ad spend)', 'النتيجة الصافية الحقيقية (الإيراد − الإعلانات)'), `<i style="font-style:normal;color:${revSum - T0.spend >= 0 ? 'var(--good)' : 'var(--bad)'}">${fm(revSum - T0.spend, 0)}</i>${cur$}`, '', '')}</div>` : '';
+  // charts
+  const c1 = chart({ series, bars: [{ key: 'spend', color: 'var(--accent)', label: L('Spend', 'الإنفاق') }], lines: [{ key: 'purchases', axis: 'r', color: 'var(--warn)', label: lead ? L('Leads', 'الليدز') : L('Purchases', 'المشتريات') }], right: true, aria: 'spend vs results' });
+  const c2 = chart({ series: roll, lines: [{ key: 'cpa', color: 'var(--muted)', label: L('Daily', 'يومي') + ' ' + unit }, { key: 'cpa7', color: 'var(--accent)', label: '7-' + L('day', 'أيام') + ' ' + unit }], hlines: g1 ? [{ v: g1.breakEvenCPA, color: 'var(--bad)', label: L('Break-even', 'التعادل') }, { v: g1.targetCPA, color: 'var(--good)', label: L('Target', 'المستهدف') }] : [], aria: unit + ' trend' });
+  const c3 = pser.some((s) => s.profit != null) ? chart({ series: pser, bars: [{ key: 'profit', signColor: true, label: L('Daily est. profit', 'ربح يومي مقدّر') }], lines: [{ key: 'cum', color: 'var(--accent)', label: L('Cumulative', 'التراكمي') }], aria: 'estimated profit' }) : '';
+  // funnel (log-scaled bars; step conversion is the number that matters)
+  const steps = [[L('Impressions', 'مرات الظهور'), T0.impressions], [L('Link clicks', 'نقرات الرابط'), T0.clicks], [L('Landing page views', 'مشاهدات صفحة الهبوط'), T0.lpv], ...(lead ? [] : [[L('Add to cart', 'إضافة للسلة'), T0.atc], [L('Checkout started', 'بدء الدفع'), T0.ic]]), [lead ? L('Leads', 'الليدز') : L('Purchases', 'المشتريات'), T0.purchases]].filter((s) => s[1] > 0);
+  const lg = (v) => Math.log10(Math.max(v, 1)); const top = lg(steps[0]?.[1] || 1) || 1;
+  const funnel = steps.length >= 2 ? steps.map((s, i) => { const pc = i > 0 && steps[i - 1][1] > 0 ? (s[1] / steps[i - 1][1]) * 100 : null; return `<div class="fn"><span class="fl">${h(s[0])}</span><div class="fb"><i style="width:${Math.max(3, (lg(s[1]) / top) * 100).toFixed(1)}%"></i></div><b>${fm(s[1], 0)}</b><em>${pc == null ? '' : fm(pc, pc < 10 ? 2 : 1) + '%'}</em></div>`; }).join('') + `<p class="small muted">${L('Bar length is log-scaled (impressions are thousands of times larger than purchases). The % is the conversion from the previous step.', 'طول الشريط بمقياس لوغاريتمي (الظهور أكبر بآلاف المرات من المشتريات). النسبة هي التحويل من الخطوة السابقة.')}</p>` : '';
+  // campaign ranking + spend share (scoped rows, enriched with the decision engine)
+  const camps = allRaw.rowsAt ? analyzeAll(p, cur).rowsAt('campaign').filter((r) => r.spend > 0) : [];
+  const pv = (r) => r.estimatedNetProfit; const ranked = [...camps].filter((r) => pv(r) != null).sort((a, b) => pv(b) - pv(a)); const mx = Math.max(1, ...ranked.map((r) => Math.abs(pv(r))));
+  const rankHtml = ranked.length ? ranked.slice(0, 6).concat(ranked.length > 8 ? ranked.slice(-3) : ranked.slice(6)).filter((r, i, a) => a.indexOf(r) === i).map((r) => `<div class="rk"><span class="rn" title="${h(r.name)}">${h(r.name)}</span><div class="rb"><i class="${pv(r) >= 0 ? 'pos' : 'neg'}" style="width:${((Math.abs(pv(r)) / mx) * 100).toFixed(1)}%"></i></div><b class="${pv(r) >= 0 ? '' : 'neg'}">${fm(pv(r), 0)}</b>${r.decision ? `<span class="pill ${pillFor(r.decision.decision)}">${h(r.decision.decision)}</span>` : ''}</div>`).join('') : `<p class="muted">${L('Add product economics to see estimated profit per campaign.', 'أضف اقتصاديات المنتج لترى الربح المقدّر لكل حملة.')}</p>`;
+  const totalSp = camps.reduce((s, r) => s + r.spend, 0); const byShare = [...camps].sort((a, b) => b.spend - a.spend); const palette = ['var(--accent)', 'var(--warn)', 'var(--good)', 'var(--bad)', '#7a6cc4', 'var(--muted)'];
+  const topS = byShare.slice(0, 5); const restS = byShare.slice(5).reduce((s, r) => s + r.spend, 0);
+  const shareParts = [...topS.map((r, i) => ({ n: r.name, v: r.spend, c: palette[i] })), ...(restS > 0 ? [{ n: L('Others', 'أخرى'), v: restS, c: palette[5] }] : [])];
+  const share = totalSp > 0 ? `<div class="stack">${shareParts.map((s) => `<i style="width:${((s.v / totalSp) * 100).toFixed(2)}%;background:${s.c}" title="${h(s.n)}: ${fm((s.v / totalSp) * 100, 1)}%"></i>`).join('')}</div><div class="lgs">${shareParts.map((s) => `<span class="lg"><i style="background:${s.c}"></i>${h(s.n)} · ${fm((s.v / totalSp) * 100, 1)}%</span>`).join('')}</div>` : '';
+  // weekday pattern (only meaningful with enough days)
+  const wk = L('Sun,Mon,Tue,Wed,Thu,Fri,Sat', 'الأحد,الاثنين,الثلاثاء,الأربعاء,الخميس,الجمعة,السبت').split(','); const wd = Array.from({ length: 7 }, () => ({ spend: 0, pu: 0, d: new Set() }));
+  for (const r of cur) { const i = new Date(r.date + 'T00:00:00Z').getUTCDay(); wd[i].spend += r.spend; wd[i].pu += r.purchases; wd[i].d.add(r.date); }
+  const enoughWk = new Set(cur.map((r) => r.date)).size >= 14 && wd.every((x) => x.d.size >= 2);
+  const wkSeries = wd.map((x, i) => ({ date: wk[i].slice(0, 3), cpaW: x.pu > 0 ? x.spend / x.pu : null, spendW: x.d.size ? x.spend / x.d.size : null }));
+  const wkChart = enoughWk ? chart({ series: wkSeries, xlabel: (s) => s.date, allLabels: true, bars: [{ key: 'cpaW', color: 'var(--accent)', label: unit + ' ' + L('by weekday', 'حسب اليوم') }], hlines: g1 ? [{ v: g1.breakEvenCPA, color: 'var(--bad)', label: L('Break-even', 'التعادل') }] : [], h: 190, aria: 'weekday' }) : `<p class="muted">${L('Not enough data for a weekday pattern: needs at least 14 days with every weekday seen twice.', 'لا توجد بيانات كافية لنمط أيام الأسبوع: يلزم 14 يومًا على الأقل مع ظهور كل يوم مرتين.')}</p>`;
+  // insights: arithmetic and the decision engine only
+  const ins = [];
+  if (P0 && T0.cpa && P0.cpa) { const d = ((T0.cpa - P0.cpa) / P0.cpa) * 100; ins.push(L(`${unit} is ${fm(Math.abs(d), 1)}% ${d < 0 ? 'lower (better)' : 'higher (worse)'} than the previous period (${fm(P0.cpa)} → ${fm(T0.cpa)}).`, `${unit} ${d < 0 ? 'أقل (أفضل)' : 'أعلى (أسوأ)'} بنسبة ${fm(Math.abs(d), 1)}% من الفترة السابقة (${fm(P0.cpa)} ← ${fm(T0.cpa)}).`)); }
+  const ads = analyzeAll(p, cur).rowsAt('ad'); const bad = ads.filter((r) => r.decision && ['STOP', 'PAUSE'].includes(r.decision.decision)); const badSp = bad.reduce((s, r) => s + r.spend, 0);
+  if (bad.length && T0.spend > 0) ins.push(L(`${fm((badSp / T0.spend) * 100, 0)}% of spend (${fm(badSp, 0)}${cur$}) is on ${bad.length} ad(s) the decision engine marks STOP/PAUSE.`, `${fm((badSp / T0.spend) * 100, 0)}% من الإنفاق (${fm(badSp, 0)}${cur$}) على ${bad.length} إعلان تصنّفه الأداة STOP/PAUSE.`));
+  const win = ads.filter((r) => r.decision && ['SCALE', 'POTENTIAL_WINNER'].includes(r.decision.decision)); if (win.length) ins.push(L(`${win.length} ad(s) are flagged ${win.map((r) => r.decision.decision).includes('SCALE') ? 'SCALE / POTENTIAL_WINNER' : 'POTENTIAL_WINNER'}: see Scaling.`, `${win.length} إعلان مصنّف SCALE / POTENTIAL_WINNER: راجع تبويب التوسّع.`));
+  const withRes = pser.filter((s) => s.purchases > 0 && s.cpa != null); if (withRes.length >= 5) { const b = [...withRes].sort((a, c) => a.cpa - c.cpa); ins.push(L(`Lowest daily ${unit}: ${b[0].date} (${fm(b[0].cpa)}); highest: ${b.at(-1).date} (${fm(b.at(-1).cpa)}). Single days are noisy: judge the 7-day line.`, `أقل ${unit} يومي: ${b[0].date} (${fm(b[0].cpa)})؛ أعلى: ${b.at(-1).date} (${fm(b.at(-1).cpa)}). الأيام المنفردة متذبذبة: احكم بخط الـ7 أيام.`)); }
+  if (g1 && T0.cpa != null) ins.push(T0.cpa <= g1.targetCPA ? L(`${unit} (${fm(T0.cpa)}) is within the target (${fm(g1.targetCPA)}).`, `${unit} (${fm(T0.cpa)}) ضمن المستهدف (${fm(g1.targetCPA)}).`) : T0.cpa <= g1.breakEvenCPA ? L(`${unit} (${fm(T0.cpa)}) is above target (${fm(g1.targetCPA)}) but under break-even (${fm(g1.breakEvenCPA)}): profitable, below your desired margin.`, `${unit} (${fm(T0.cpa)}) فوق المستهدف (${fm(g1.targetCPA)}) وتحت التعادل (${fm(g1.breakEvenCPA)}): مربح لكن أقل من هامشك المطلوب.`) : L(`${unit} (${fm(T0.cpa)}) is ABOVE break-even (${fm(g1.breakEvenCPA)}): the period loses money on these assumptions.`, `${unit} (${fm(T0.cpa)}) أعلى من التعادل (${fm(g1.breakEvenCPA)}): الفترة خاسرة بهذه الافتراضات.`));
+  if (!g1 && act.length > 1) ins.push(L('Several products are shown together: pick one product (top bar) to see the break-even and target lines.', 'تُعرض عدة منتجات معًا: اختر منتجًا واحدًا (الشريط العلوي) لترى خطي التعادل والمستهدف.'));
+  const nodays = series.length < 3 ? banner(L('Fewer than 3 days of data: the trends below are not reliable yet.', 'أقل من 3 أيام من البيانات: الاتجاهات بالأسفل غير موثوقة بعد.'), 'warn') : '';
+  return periodBar(p, raw) + nodays + `<div class="kpis">${cards}</div>${real}${hasPrev ? `<p class="small muted">${L('Arrows compare with the previous period of the same length. Green = better, red = worse (for costs, lower is better).', 'الأسهم تقارن بالفترة السابقة بنفس الطول. الأخضر = أفضل، الأحمر = أسوأ (في التكاليف الأقل أفضل).')}</p>` : per.mode === 'all' ? `<p class="small muted">${L('Choose 7/14/30 days or custom dates to compare with the previous period.', 'اختر 7/14/30 يومًا أو تواريخ مخصصة للمقارنة بالفترة السابقة.')}</p>` : `<p class="small muted">${L('No data in the previous period, so no comparison.', 'لا بيانات في الفترة السابقة فلا مقارنة.')}</p>`}
+  ${ins.length ? `<div class="card"><h3>${L('What the numbers say', 'ماذا تقول الأرقام')}</h3><ul class="ins">${ins.map((x) => `<li>${h(x)}</li>`).join('')}</ul><p class="small muted">${L('Plain arithmetic on your imported data plus the decision engine. No predictions.', 'حساب مباشر على بياناتك المستوردة مع محرك القرارات. بدون توقعات.')}</p></div>` : ''}
+  <div class="card"><h3>${L('Spend vs results', 'الإنفاق مقابل النتائج')}</h3>${c1}</div>
+  <div class="card"><h3>${unit} ${L('trend vs break-even', 'مقابل التعادل')}</h3>${c2}${g1 ? '' : `<p class="small muted">${L('Select one product to draw the break-even and target lines.', 'اختر منتجًا واحدًا لرسم خطي التعادل والمستهدف.')}</p>`}</div>
+  ${c3 ? `<div class="card"><h3>${L('Estimated profit per day and cumulative', 'الربح المقدّر يوميًا والتراكمي')}</h3>${c3}<p class="small muted">${L('Estimated from your confirmation/delivery/return rates and costs, not from your bank.', 'مقدّر من نسب التأكيد/التسليم/المرتجع والتكاليف، وليس من حسابك البنكي.')}</p></div>` : ''}
+  ${funnel ? `<div class="card"><h3>${L('Funnel', 'مسار التحويل')}</h3>${funnel}</div>` : ''}
+  <div class="card"><h3>${L('Campaigns by estimated profit', 'الحملات حسب الربح المقدّر')}</h3>${rankHtml}</div>
+  ${share ? `<div class="card"><h3>${L('Where the money goes', 'أين تذهب الميزانية')}</h3>${share}</div>` : ''}
+  <div class="card"><h3>${unit} ${L('by weekday', 'حسب يوم الأسبوع')}</h3>${wkChart}</div>`;
+}
+
 function viewProg(p) {
   const raw = rowsOf(S.pid); const rows = scoped(p, raw); const pr = periodOf(p, raw); const lead = isLead(p);
   const inP = (d) => (!pr.from || d >= pr.from) && (!pr.to || d <= pr.to);
@@ -538,7 +642,7 @@ function render() {
     v.innerHTML = `<div class="card"><h2 style="margin-top:0">${L('Start here', 'ابدأ من هنا')}</h2><p>${L('A project holds one product, its real costs, and your ad performance data. Your data is private to your account.', 'المشروع يضم منتجًا وتكاليفه الحقيقية وبيانات أداء إعلاناتك. بياناتك خاصة بحسابك.')}</p>
     <div class="row"><button class="btn primary" data-act="newProj">${L('Create project', 'إنشاء مشروع')}</button><button class="btn" data-act="demo">${L('Load demo project (sample numbers)', 'تحميل مشروع تجريبي (أرقام نموذجية)')}</button></div></div>`; return;
   }
-  const views = { setup: viewSetup, perf: viewPerf, test: viewTest, scale: viewScale, budget: viewBudget, log: viewLog, ask: viewAsk, prog: viewProg, pre: viewPre };
+  const views = { setup: viewSetup, perf: viewPerf, test: viewTest, scale: viewScale, budget: viewBudget, log: viewLog, ask: viewAsk, prog: viewProg, pre: viewPre, dash: viewDash };
   try { v.innerHTML = views[S.tab](p); } catch (e) { v.innerHTML = banner(h(e.message), 'bad'); }
 }
 const keepMsg = (t, k) => { msg(t, k); return 'keep'; }; // validation errors keep the typed form values
@@ -709,7 +813,7 @@ const A = {
     const p = { name: '[DEMO] Sample client', demo: true, currency: 'EGP', monthly_budget: 25000, daily_limit: 1500, tracking: 'working', created: Date.now(), decisions: [], campaignMap: {},
       products: [{ id: 'pr_demo1', name: 'Posture Corrector', match: 'posture', price: 500, productCost: 150, shippingCost: 50, packagingCost: 10, paymentFeePct: 0, paymentFeeFixed: 0, otherCosts: 0, confirmationRate: .7, deliveryRate: .8, desiredMargin: .1 },
         { id: 'pr_demo2', name: 'Neck Massager', match: 'neck', price: 900, productCost: 380, shippingCost: 50, packagingCost: 15, paymentFeePct: .02, paymentFeeFixed: 0, otherCosts: 0, confirmationRate: .65, deliveryRate: .75, desiredMargin: .12 }] };
-    S.projects[id] = p; S.pid = id; S.tab = 'perf'; S.prodId = 'all'; await save('p_' + id, p); await writeRows(id, rows); msg(L('Demo client loaded with 2 products. It contains generated sample numbers, not real data. Delete it from Setup when done.', 'تم تحميل عميل تجريبي بمنتجين بأرقام مولّدة وليست حقيقية. احذفه من الإعداد عند الانتهاء.'), 'warn');
+    S.projects[id] = p; S.pid = id; S.tab = 'dash'; S.prodId = 'all'; await save('p_' + id, p); await writeRows(id, rows); msg(L('Demo client loaded with 2 products. It contains generated sample numbers, not real data. Delete it from Setup when done.', 'تم تحميل عميل تجريبي بمنتجين بأرقام مولّدة وليست حقيقية. احذفه من الإعداد عند الانتهاء.'), 'warn');
   },
 };
 function keepBudget() { S.ui.bb = val('bd-b'); S.ui.bdays = val('bd-d'); S.ui.bp = val('bd-p'); S.ui.bo = val('bd-o'); if ($('#al-testing')) S.ui.alloc = Object.fromEntries(E.BUCKETS.map((k) => [k, Number(val('al-' + k)) || 0])); }
