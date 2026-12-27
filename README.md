@@ -74,3 +74,8 @@ Break-even/target ROAS = platform AOV ÷ the corresponding CPA. Cancellation rat
 ### Live website (GitHub Pages)
 
 The root `index.html` is the same single-file app. Outside Claude it runs in **standalone mode**: data is stored in the browser (localStorage) on that device only, so use *Download whole project file* in **Progress & reports** as your backup. "Ask Claude" is only available when the page is opened inside Claude.
+
+## Navigation, undo and report export
+- Header buttons: back/forward between sections, and undo/redo (last 8 data changes; Ctrl+Z / Ctrl+Y).
+- Report export from the Dashboard and "Progress & reports": PDF (image-based pages, includes charts), Word (.docx, tables only) and Excel (.xlsx, one sheet per level). Built in the browser, nothing is sent anywhere.
+- Performance tab: "Import from a screenshot" (Claude version only; you review every number before saving) and an Ads scorecard (winners / losers / needs optimizing / not enough data) from the rules engine.
