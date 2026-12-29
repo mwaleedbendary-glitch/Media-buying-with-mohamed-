@@ -611,7 +611,7 @@ function viewPre(p) {
   const fld = (id, lab, v, step = 'any') => `<div class="field"><label for="${id}">${lab}</label><input id="${id}" type="number" step="${step}" min="0" value="${h(v ?? '')}"></div>`;
   const sc = (key, lab) => `<tr><td>${lab}</td>${PL_SC.map(([k]) => `<td><input id="pl-${key}-${k}" type="number" step="any" min="0" max="100" value="${h(pv(key + '_' + k))}" style="width:90px" aria-label="${h(lab)} ${k}"></td>`).join('')}</tr>`;
   const form = `<div class="card"><h3>${L('Pre-launch planner (no data needed)', 'التخطيط قبل الإطلاق (بدون بيانات سابقة)')}</h3>
-    <p class="small muted">${L('Enter your costs and your ASSUMED rates for three scenarios. Everything below is arithmetic on your own numbers, not a forecast and not a market benchmark.', 'أدخل تكاليفك ونسبك المفترضة لثلاثة سيناريوهات. كل ما بالأسفل حساب على أرقامك أنت، وليس توقعًا ولا متوسط سوق.')}</p>
+    <p class="small muted">${L('Enter your costs and your ASSUMED rates for one, two or three scenarios (fill only what you can defend; leave a whole scenario empty to skip it). Everything below is arithmetic on your own numbers, not a forecast and not a market benchmark.', 'أدخل تكاليفك ونسبك المفترضة لسيناريو أو اثنين أو ثلاثة (املأ ما تستطيع تبريره فقط، واترك السيناريو فارغًا بالكامل لتخطيه). كل ما بالأسفل حساب على أرقامك أنت، وليس توقعًا ولا متوسط سوق.')}</p>
     <div class="grid">${fld('pl-price', lead ? L('Value of one won customer', 'قيمة العميل الواحد') : L('Selling price', 'سعر البيع'), pv('price', x.price))}${fld('pl-cost', lead ? L('Cost to serve', 'تكلفة تقديم الخدمة') : L('Product cost', 'تكلفة المنتج'), pv('cost', x.productCost))}
     ${lead ? '' : `${fld('pl-ship', L('Shipping cost', 'تكلفة الشحن'), pv('ship', x.shippingCost))}${fld('pl-pack', L('Packaging cost', 'تكلفة التغليف'), pv('pack', x.packagingCost))}${fld('pl-rship', L('Return shipping cost (optional)', 'شحن المرتجع (اختياري)'), pv('rship', x.returnShippingCost))}`}
     ${fld('pl-fee', L('Payment / commission fee %', 'رسوم الدفع / العمولة %'), pv('fee', pct(x.paymentFeePct)))}${fld('pl-other', L('Other cost per order', 'تكاليف أخرى لكل أوردر'), pv('other', x.otherCosts))}
@@ -625,7 +625,7 @@ function viewPre(p) {
   const unit = lead ? 'CPL' : 'CPA / CPP'; const cur = p.currency ? ' ' + h(p.currency) : '';
   const cell = (v, d = 2) => fm(v, d);
   const R = u.res; const B = Number(u.c.budget) || 0; const G = Number(u.c.goal) || 0; const CPA = Number(u.c.cpa) || 0; const N = Number(u.c.n) || 0;
-  const head = `<thead><tr><th></th>${PL_SC.map(([k, en, ar]) => `<th class="n">${L(en, ar)}</th>`).join('')}</tr></thead>`;
+  const head = `<thead><tr><th></th>${R.map((r) => { const q = PL_SC.find((x) => x[0] === r.k); return `<th class="n">${L(q[1], q[2])}</th>`; }).join('')}</tr></thead>`;
   const row = (lab, fn) => `<tr><td>${lab}</td>${R.map((r) => `<td class="n">${fn(r)}</td>`).join('')}</tr>`;
   const never = L('never (loses money per order)', 'مستحيل (خسارة في كل أوردر)');
   const body = [
@@ -641,11 +641,11 @@ function viewPre(p) {
     CPA > 0 && N > 0 ? row(L(`Profit/loss at ${fm(N, 0)} orders`, `الربح/الخسارة عند ${fm(N, 0)} أوردر`), (r) => `<b class="${r.c - CPA >= 0 ? '' : 'neg'}">${cell(N * (r.c - CPA), 0)}${cur}</b>`) : '',
     CPA > 0 && G > 0 ? row(L(`Orders needed for ${fm(G, 0)} profit at that ${unit}`, `أوردرات لربح ${fm(G, 0)} عند هذا ${unit}`), (r) => (r.c - CPA > 0 ? fm(Math.ceil(G / (r.c - CPA)), 0) : never)) : '',
   ].join('');
-  const worst = R[0], best = R[2];
-  const warn = best.c <= 0 ? banner(L('Even in the optimistic scenario this loses money on every order BEFORE any ad spend. Fix the price or costs first.', 'حتى في السيناريو المتفائل تخسر في كل أوردر قبل أي إنفاق إعلاني. عدّل السعر أو التكاليف أولًا.'), 'bad') : worst.c <= 0 ? banner(L('In the pessimistic scenario you lose money on every order before ads. The result depends heavily on the rates being as good as you assume: verify them before spending.', 'في السيناريو المتشائم تخسر في كل أوردر قبل الإعلانات. النتيجة تعتمد بشدة على صحة نسبك: تحقق منها قبل الإنفاق.'), 'warn') : worst.be < best.be * 0.5 ? banner(L('Break-even moves by more than 2× between the pessimistic and the optimistic case. Rates are the biggest unknown here: get real numbers from your courier/call center or after the first 30–50 orders.', 'التعادل يتغير أكثر من الضعف بين المتشائم والمتفائل. النسب هي أكبر مجهول: احصل على أرقام حقيقية من شركة الشحن/الكول سنتر أو بعد أول 30–50 أوردر.'), 'warn') : '';
+  const worst = R[0], best = R[R.length - 1];
+  const warn = R.length === 1 ? (best.c <= 0 ? banner(L('With these rates you lose money on every order BEFORE any ad spend. Fix the price or costs first.', 'بهذه النسب تخسر في كل أوردر قبل أي إنفاق إعلاني. عدّل السعر أو التكاليف أولًا.'), 'bad') : '') : best.c <= 0 ? banner(L('Even in the optimistic scenario this loses money on every order BEFORE any ad spend. Fix the price or costs first.', 'حتى في السيناريو المتفائل تخسر في كل أوردر قبل أي إنفاق إعلاني. عدّل السعر أو التكاليف أولًا.'), 'bad') : worst.c <= 0 ? banner(L('In the pessimistic scenario you lose money on every order before ads. The result depends heavily on the rates being as good as you assume: verify them before spending.', 'في السيناريو المتشائم تخسر في كل أوردر قبل الإعلانات. النتيجة تعتمد بشدة على صحة نسبك: تحقق منها قبل الإنفاق.'), 'warn') : worst.be < best.be * 0.5 ? banner(L('Break-even moves by more than 2× between the pessimistic and the optimistic case. Rates are the biggest unknown here: get real numbers from your courier/call center or after the first 30–50 orders.', 'التعادل يتغير أكثر من الضعف بين المتشائم والمتفائل. النسب هي أكبر مجهول: احصل على أرقام حقيقية من شركة الشحن/الكول سنتر أو بعد أول 30–50 أوردر.'), 'warn') : '';
   let sens = '';
   if (!lead) {
-    const base = R[1].rates; const dels = [40, 50, 60, 70, 80, 90]; const rows2 = dels.map((d) => { try { const r = plEcon(u.cost, { ...base, del: d / 100 }); return `<tr><td>${d}%</td><td class="n">${cell(r.c)}</td><td class="n">${cell(r.be)}</td><td class="n">${cell(r.beRoas)}</td></tr>`; } catch { return ''; } }).join('');
+    const base = (R.find((r) => r.k === 'exp') || R[0]).rates; const dels = [40, 50, 60, 70, 80, 90]; const rows2 = dels.map((d) => { try { const r = plEcon(u.cost, { ...base, del: d / 100 }); return `<tr><td>${d}%</td><td class="n">${cell(r.c)}</td><td class="n">${cell(r.be)}</td><td class="n">${cell(r.beRoas)}</td></tr>`; } catch { return ''; } }).join('');
     sens = `<div class="card"><h3>${L('Sensitivity: delivery rate (other rates as in "Expected")', 'الحساسية: نسبة التسليم (باقي النسب كما في «المتوقع»)')}</h3><div class="tw"><table><thead><tr><th>${L('Delivery', 'التسليم')}</th><th class="n">${L('Profit / order before ads', 'الربح/أوردر قبل الإعلانات')}</th><th class="n">${L('Break-even CPA', 'CPA التعادل')}</th><th class="n">${L('Break-even ROAS', 'ROAS التعادل')}</th></tr></thead><tbody>${rows2}</tbody></table></div><p class="small muted">${L('Cash-on-delivery businesses are very sensitive to this one number.', 'أنشطة الدفع عند الاستلام شديدة الحساسية لهذا الرقم.')}</p></div>`;
   }
   return form + `<div class="card"><h3>${L('Results by scenario', 'النتائج حسب السيناريو')}</h3>${warn}<div class="tw"><table>${head}<tbody>${body}</tbody></table></div>
@@ -973,17 +973,19 @@ const A = {
     const res = []; let miss = false;
     for (const k of ['pess', 'exp', 'opt']) {
       const conf = frac(g(`pl-conf-${k}`)); const del = lead ? 1 : frac(g(`pl-del-${k}`)); const ret = lead ? 0 : frac(g(`pl-ret-${k}`));
-      if (conf === undefined || del === undefined || ret === undefined) { miss = true; break; }
+      const raw = lead ? [g(`pl-conf-${k}`)] : [g(`pl-conf-${k}`), g(`pl-del-${k}`), g(`pl-ret-${k}`)]; if (raw.every((v) => v === undefined)) continue;
+      if (conf === undefined || del === undefined || ret === undefined) { miss = k; break; }
       if (conf > 1 || del > 1 || ret > 1) { S.ui.pl.err = L('Rates must be between 0 and 100.', 'يجب أن تكون النسب بين 0 و100.'); return; }
-      try { const r = plEcon(c, { conf, del, ret }); r.rates = { conf, del, ret }; res.push(r); } catch (e) { S.ui.pl.err = (L('Scenario', 'السيناريو') + ' ' + k + ': ' + e.message); return; }
+      try { const r = plEcon(c, { conf, del, ret }); r.rates = { conf, del, ret }; r.k = k; res.push(r); } catch (e) { S.ui.pl.err = (L('Scenario', 'السيناريو') + ' ' + k + ': ' + e.message); return; }
     }
-    if (miss) { S.ui.pl.err = L('Fill in all three rates for all three scenarios. Rates are never assumed for you.', 'أدخل النسب الثلاث لكل السيناريوهات الثلاثة. لا تُفترض نسب نيابةً عنك.'); return; }
+    if (miss) { const nm = PL_SC.find((x) => x[0] === miss); S.ui.pl.err = L(`The "${nm[1]}" scenario is half filled: complete all its rates or clear them. Rates are never assumed for you.`, `سيناريو «${nm[2]}» مملوء جزئيًا: أكمل كل نسبه أو امسحها. لا تُفترض نسب نيابةً عنك.`); return; }
+    if (!res.length) { S.ui.pl.err = L('Enter the rates for at least ONE scenario (any one: you do not need all three). Rates are never assumed for you.', 'أدخل نسب سيناريو واحد على الأقل (أي واحد، لا يلزم الثلاثة). لا تُفترض نسب نيابةً عنك.'); return; }
     Object.assign(S.ui.pl, { ok: true, res, cost: c, c: { budget: g('pl-budget'), goal: g('pl-goal'), cpa: g('pl-cpa'), n: g('pl-n') } });
   },
   async plUse() {
     const u = S.ui.pl; if (!u?.ok) return; const p = { ...proj() }; const cur = curProd(p);
     if (!cur) return keepMsg(L('Create the product in Setup first, then apply the rates.', 'أنشئ المنتج في الإعداد أولًا ثم طبّق النسب.'), 'warn');
-    const r = u.res[1].rates; const upd = { ratesSource: 'assumed', confirmationRate: r.conf, ...(isLead(p) ? {} : { deliveryRate: r.del, returnRate: r.ret }) };
+    const ex = u.res.find((q) => q.k === 'exp'); if (!ex) return keepMsg(L('Fill in the Expected scenario to apply it.', 'املأ سيناريو «المتوقع» لتطبيقه.'), 'warn'); const r = ex.rates; const upd = { ratesSource: 'assumed', confirmationRate: r.conf, ...(isLead(p) ? {} : { deliveryRate: r.del, returnRate: r.ret }) };
     p.products = prods(p).map((x) => (x.id === cur.id ? { ...x, ...upd } : x)); delete p.product; await saveProj(p);
     msg(L('The Expected rates were applied to this product. They are ASSUMPTIONS: replace them with real rates after your first 30–50 orders.', 'طُبّقت النسب «المتوقعة» على هذا المنتج. هي افتراضات: استبدلها بنسب حقيقية بعد أول 30–50 أوردر.'), 'warn');
   },
